@@ -1,0 +1,6 @@
+# Use this only if your extracted project has .xcodeproj but no .xcworkspace.
+# Replace the build command in codemagic.yaml with this style:
+
+xcode-project build-ipa \
+  --project "$CM_BUILD_DIR/ios/MopysMessenger.xcodeproj" \
+  --scheme "MopysMessenger"

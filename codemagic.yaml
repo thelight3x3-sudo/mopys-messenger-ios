@@ -1,0 +1,103 @@
+# Mopys Messenger iOS cloud build for Codemagic
+# Put this file in the ROOT of your GitHub repository.
+# Termux prepares the repo; Codemagic builds with macOS/Xcode.
+
+workflows:
+  mopys-ios-project-check:
+    name: Mopys iOS Project Check - No Signing
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      cocoapods: default
+      vars:
+        XCODE_WORKSPACE: "ios/MopysMessenger.xcworkspace"
+        XCODE_SCHEME: "MopysMessenger"
+        BUNDLE_ID: "co.median.ios.jbemopp"
+    scripts:
+      - name: Show repo structure
+        script: |
+          echo "Current directory: $(pwd)"
+          find . -maxdepth 4 -type f \( -name "*.xcscheme" -o -name "Podfile" -o -name "project.pbxproj" \) -print | sort
+          find . -maxdepth 4 -type d \( -name "*.xcworkspace" -o -name "*.xcodeproj" \) -print | sort
+      - name: Detect schemes and bundle ids
+        script: |
+          echo "=== Xcode workspaces ==="
+          find . -name "*.xcworkspace" -print | sort || true
+          echo "=== Xcode projects ==="
+          find . -name "*.xcodeproj" -print | sort || true
+          echo "=== Xcode schemes ==="
+          find . -name "*.xcscheme" -print | sort || true
+          echo "=== Bundle identifiers ==="
+          grep -R "PRODUCT_BUNDLE_IDENTIFIER" -n . --include="project.pbxproj" || true
+      - name: Install CocoaPods if Podfile exists
+        script: |
+          if [ -f "ios/Podfile" ]; then
+            cd ios
+            pod install --repo-update
+          else
+            echo "No ios/Podfile found. Skipping pod install."
+          fi
+      - name: List Xcode schemes
+        script: |
+          if [ -d "$XCODE_WORKSPACE" ]; then
+            xcodebuild -list -workspace "$XCODE_WORKSPACE"
+          else
+            echo "Workspace not found: $XCODE_WORKSPACE"
+            echo "If your project has only .xcodeproj, use the project version in notes/codemagic_project_only_example.yaml"
+            exit 0
+          fi
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+
+  mopys-ios-signed-ipa:
+    name: Mopys iOS Signed IPA / TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    # IMPORTANT:
+    # Change this to the exact name you used in Codemagic:
+    # Team settings -> Team integrations -> Developer Portal -> Manage keys.
+    integrations:
+      app_store_connect: "MopysCodemagicKey"
+
+    environment:
+      xcode: latest
+      cocoapods: default
+      vars:
+        XCODE_WORKSPACE: "ios/MopysMessenger.xcworkspace"
+        XCODE_SCHEME: "MopysMessenger"
+        BUNDLE_ID: "co.median.ios.jbemopp"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: "$BUNDLE_ID"
+
+    scripts:
+      - name: Install CocoaPods if Podfile exists
+        script: |
+          if [ -f "ios/Podfile" ]; then
+            cd ios
+            pod install --repo-update
+          else
+            echo "No ios/Podfile found. Skipping pod install."
+          fi
+      - name: Apply Apple signing profiles
+        script: |
+          xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # true = upload to TestFlight review after build.
+        # For the very first build, you may set this to false and submit manually in App Store Connect.
+        submit_to_testflight: false

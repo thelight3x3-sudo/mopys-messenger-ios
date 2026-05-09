@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# CocoaPods can be committed or ignored depending on project policy.
+# Pods/
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# Secrets - never commit Apple keys/certificates/profiles
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.pem

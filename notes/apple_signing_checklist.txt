@@ -1,0 +1,13 @@
+Apple signing checklist for Mopys Messenger
+
+1. Apple Developer Program membership active.
+2. App Store Connect app record created.
+3. Bundle ID in Apple Developer matches Xcode project PRODUCT_BUNDLE_IDENTIFIER.
+4. App Store Connect API key created under Users and Access -> Integrations -> App Store Connect API.
+5. API key has App Manager access.
+6. Save Key ID, Issuer ID, and .p8 file. The .p8 file can be downloaded only once.
+7. Codemagic Team integrations -> Developer Portal -> Add key.
+8. Codemagic code signing identities -> iOS certificates -> Generate or upload Apple Distribution certificate.
+9. Codemagic provisioning profiles -> Fetch/create App Store profile for the bundle ID.
+10. In codemagic.yaml, integration name matches exactly: app_store_connect: "MopysCodemagicKey"
+11. Run mopys-ios-signed-ipa workflow.
